@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>クラス対決！オッズ＆獲得ポイント計算機</title>
+<style>
+  :root {
+    --red-main: #ff3b5c;
+    --red-dark: #c91836;
+    --red-bg: rgba(255, 59, 92, 0.15);
+    --blue-main: #00a8ff;
+    --blue-dark: #0077b6;
+    --blue-bg: rgba(0, 168, 255, 0.15);
+    --gold: #ffd700;
+    --bg-dark: #0f172a;
+    --card-bg: #1e293b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Meiryo", sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #1e293b 0%, #090d16 100%);
+    color: #ffffff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: 2.2rem;
+    letter-spacing: 2px;
+    background: linear-gradient(90deg, #ff7eb3, #ffd700, #00d2ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 2px 10px rgba(255, 215, 0, 0.2);
+  }
+
+  .subtitle {
+    color: #94a3b8;
+    font-size: 0.95rem;
+    margin-top: 5px;
+  }
+
+  /* 合計人数＆端数設定バー */
+  .status-bar {
+    background: var(--card-bg);
+    border: 1px solid #334155;
+    border-radius: 50px;
+    padding: 10px 28px;
+    display: flex;
+    gap: 25px;
+    align-items: center;
+    margin-bottom: 20px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .total-badge {
+    font-size: 1.2rem;
+    font-weight: bold;
+  }
+
+  .total-badge span {
+    color: var(--gold);
+    font-size: 1.6rem;
+    margin: 0 4px;
+  }
+
+  select {
+    background: #0f172a;
+    color: #fff;
+    border: 1px solid #475569;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 0.95rem;
+    cursor: pointer;
+  }
+
+  /* 投票比率ゲージ */
+  .gauge-container {
+    width: 100%;
+    max-width: 960px;
+    margin-bottom: 25px;
+  }
+
+  .gauge-labels {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    font-size: 1rem;
+    margin-bottom: 6px;
+  }
+
+  .gauge-bar {
+    height: 22px;
+    background: #334155;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    box-shadow: inset 0 2px 5px rgba(0,0,0,0.5);
+  }
+
+  .gauge-a {
+    background: linear-gradient(90deg, var(--red-dark), var(--red-main));
+    width: 50%;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .gauge-b {
+    background: linear-gradient(90deg, var(--blue-main), var(--blue-dark));
+    width: 50%;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  /* メイン対決エリア */
+  .arena {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 20px;
+    width: 100%;
+    max-width: 960px;
+    position: relative;
+  }
+
+  .card {
+    flex: 1;
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 25px;
+    text-align: center;
+    position: relative;
+    transition: transform 0.3s, box-shadow 0.3s, opacity 0.3s;
+    border: 3px solid transparent;
+  }
+
+  .card-a {
+    border-color: var(--red-main);
+    box-shadow: 0 0 25px var(--red-bg);
+  }
+
+  .card-b {
+    border-color: var(--blue-main);
+    box-shadow: 0 0 25px var(--blue-bg);
+  }
+
+  /* 勝利・敗北時のエフェクト */
+  .card.winner {
+    transform: scale(1.04);
+    border-color: var(--gold);
+    box-shadow: 0 0 40px rgba(255, 215, 0, 0.5);
+    z-index: 2;
+  }
+
+  .card.loser {
+    opacity: 0.45;
+    transform: scale(0.97);
+  }
+
+  .player-name {
+    width: 85%;
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px dashed #64748b;
+    border-radius: 10px;
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+    padding: 8px;
+    margin-bottom: 18px;
+  }
+
+  .player-name:focus {
+    outline: none;
+    border-style: solid;
+    border-color: var(--gold);
+  }
+
+  .input-group {
+    margin-bottom: 20px;
+  }
+
+  .input-label {
+    display: block;
+    font-size: 0.95rem;
+    color: #cbd5e1;
+    margin-bottom: 8px;
+  }
+
+  .vote-controls {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-step {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: none;
+    font-size: 1.4rem;
+    font-weight: bold;
+    cursor: pointer;
+    color: #fff;
+    background: #334155;
+    transition: background 0.2s;
+  }
+
+  .btn-step:hover {
+    background: #475569;
+  }
+
+  .vote-input {
+    width: 110px;
+    height: 55px;
+    font-size: 2rem;
+    font-weight: bold;
+    text-align: center;
+    border-radius: 12px;
+    border: 2px solid #475569;
+    background: #0f172a;
+    color: #fff;
+  }
+
+  .vote-input:focus {
+    outline: none;
+    border-color: var(--gold);
+  }
+
+  /* 獲得ポイント表示ボックス */
+  .payout-box {
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 16px;
+    padding: 18px 10px;
+    margin-bottom: 20px;
+    border: 1px solid #334155;
+  }
+
+  .payout-title {
+    font-size: 0.95rem;
+    color: #94a3b8;
+    margin-bottom: 5px;
+  }
+
+  .payout-value {
+    font-size: 3.4rem;
+    font-weight: 900;
+    color: var(--gold);
+    line-height: 1.1;
+    text-shadow: 0 2px 12px rgba(255, 215, 0, 0.35);
+  }
+
+  .payout-unit {
+    font-size: 1.2rem;
+    font-weight: bold;
+    color: #fff;
+    margin-left: 4px;
+  }
+
+  .win-btn {
+    width: 100%;
+    padding: 14px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    color: #fff;
+    transition: transform 0.15s, filter 0.2s;
+  }
+
+  .win-btn-a {
+    background: linear-gradient(135deg, var(--red-main), var(--red-dark));
+  }
+
+  .win-btn-b {
+    background: linear-gradient(135deg, var(--blue-main), var(--blue-dark));
+  }
+
+  .win-btn:hover {
+    filter: brightness(1.15);
+    transform: translateY(-2px);
+  }
+
+  .vs-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2.2rem;
+    font-weight: 900;
+    font-style: italic;
+    color: var(--gold);
+    text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+    padding: 0 5px;
+  }
+
+  /* 結果バナー */
+  .result-banner {
+    margin-top: 25px;
+    padding: 16px 32px;
+    border-radius: 16px;
+    background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: bold;
+    text-align: center;
+    box-shadow: 0 8px 25px rgba(245, 158, 11, 0.4);
+    display: none;
+    animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0.8); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .reset-area {
+    margin-top: 20px;
+  }
+
+  .reset-btn {
+    background: transparent;
+    border: 1px solid #64748b;
+    color: #cbd5e1;
+    padding: 8px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9rem;
+  }
+
+  .reset-btn:hover {
+    background: #334155;
+    color: #fff;
+  }
+
+  @media (max-width: 720px) {
+    .arena {
+      flex-direction: column;
+    }
+    .vs-badge {
+      padding: 5px 0;
+    }
+  }
+</style>
+</head>
+<body>
+
+  <header>
+    <h1>🔥 クラス対決！予想オッズ計算機 🔥</h1>
+    <p class="subtitle">1人1ポイント投票！少数派を当てれば高ポイント獲得！</p>
+  </header>
+
+  <div class="status-bar">
+    <div class="total-badge">参加合計：<span id="total-votes">36</span> 人（総ポイント：<span id="total-points">36</span> pt）</div>
+    <div>
+      <label for="round-mode">端数処理：</label>
+      <select id="round-mode" onchange="calculate()">
+        <option value="round1" selected>小数第1位まで（四捨五入）</option>
+        <option value="floor1">小数第1位まで（切り捨て）</option>
+        <option value="round2">小数第2位まで（四捨五入）</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="gauge-container">
+    <div class="gauge-labels">
+      <span id="label-pct-a" style="color: #ff758f;">A派: 50%</span>
+      <span id="label-pct-b" style="color: #48cae4;">B派: 50%</span>
+    </div>
+    <div class="gauge-bar">
+      <div class="gauge-a" id="gauge-a"></div>
+      <div class="gauge-b" id="gauge-b"></div>
+    </div>
+  </div>
+
+  <div class="arena">
+    <!-- A側カード -->
+    <div class="card card-a" id="card-a">
+      <input type="text" class="player-name" id="name-a" value="選手 A">
+      <div class="input-group">
+        <span class="input-label">Aに投票した人数</span>
+        <div class="vote-controls">
+          <button class="btn-step" onclick="changeVote('a', -1)">－</button>
+          <input type="number" class="vote-input" id="vote-a" value="18" min="0" oninput="calculate()">
+          <button class="btn-step" onclick="changeVote('a', 1)">＋</button>
+        </div>
+      </div>
+      <div class="payout-box">
+        <div class="payout-title">Aが勝ったら 1人あたり</div>
+        <div><span class="payout-value" id="payout-a">2.0</span><span class="payout-unit">pt 獲得！</span></div>
+      </div>
+      <button class="win-btn win-btn-a" onclick="declareWinner('a')">🏆 Aの勝利を確定！</button>
+    </div>
+
+    <div class="vs-badge">VS</div>
+
+    <!-- B側カード -->
+    <div class="card card-b" id="card-b">
+      <input type="text" class="player-name" id="name-b" value="選手 B">
+      <div class="input-group">
+        <span class="input-label">Bに投票した人数</span>
+        <div class="vote-controls">
+          <button class="btn-step" onclick="changeVote('b', -1)">－</button>
+          <input type="number" class="vote-input" id="vote-b" value="18" min="0" oninput="calculate()">
+          <button class="btn-step" onclick="changeVote('b', 1)">＋</button>
+        </div>
+      </div>
+      <div class="payout-box">
+        <div class="payout-title">Bが勝ったら 1人あたり</div>
+        <div><span class="payout-value" id="payout-b">2.0</span><span class="payout-unit">pt 獲得！</span></div>
+      </div>
+      <button class="win-btn win-btn-b" onclick="declareWinner('b')">🏆 Bの勝利を確定！</button>
+    </div>
+  </div>
+
+  <div class="result-banner" id="result-banner"></div>
+
+  <div class="reset-area">
+    <button class="reset-btn" onclick="resetMatch()">🔄 勝敗表示をリセットして次の勝負へ</button>
+  </div>
+
+<script>
+  function formatOdds(val, mode) {
+    if (!isFinite(val) || val <= 0) return "---";
+    if (mode === "round1") return (Math.round(val * 10) / 10).toFixed(1);
+    if (mode === "floor1") return (Math.floor(val * 10) / 10).toFixed(1);
+    if (mode === "round2") return (Math.round(val * 100) / 100).toFixed(2);
+    return val.toFixed(1);
+  }
+
+  function changeVote(side, delta) {
+    const input = document.getElementById("vote-" + side);
+    let current = parseInt(input.value, 10) || 0;
+    current = Math.max(0, current + delta);
+    input.value = current;
+    calculate();
+  }
+
+  function calculate() {
+    const voteA = Math.max(0, parseInt(document.getElementById("vote-a").value, 10) || 0);
+    const voteB = Math.max(0, parseInt(document.getElementById("vote-b").value, 10) || 0);
+    const total = voteA + voteB;
+    const mode = document.getElementById("round-mode").value;
+
+    document.getElementById("total-votes").textContent = total;
+    document.getElementById("total-points").textContent = total;
+
+    // ゲージ更新
+    if (total > 0) {
+      const pctA = Math.round((voteA / total) * 100);
+      const pctB = 100 - pctA;
+      document.getElementById("gauge-a").style.width = pctA + "%";
+      document.getElementById("gauge-b").style.width = pctB + "%";
+      document.getElementById("label-pct-a").textContent = `A派: ${pctA}% (${voteA}人)`;
+      document.getElementById("label-pct-b").textContent = `B派: ${pctB}% (${voteB}人)`;
+    } else {
+      document.getElementById("gauge-a").style.width = "50%";
+      document.getElementById("gauge-b").style.width = "50%";
+      document.getElementById("label-pct-a").textContent = "A派: 0%";
+      document.getElementById("label-pct-b").textContent = "B派: 0%";
+    }
+
+    // 獲得ポイント計算
+    const oddsA = voteA > 0 ? total / voteA : 0;
+    const oddsB = voteB > 0 ? total / voteB : 0;
+
+    document.getElementById("payout-a").textContent = formatOdds(oddsA, mode);
+    document.getElementById("payout-b").textContent = formatOdds(oddsB, mode);
+  }
+
+  function declareWinner(side) {
+    const cardA = document.getElementById("card-a");
+    const cardB = document.getElementById("card-b");
+    const banner = document.getElementById("result-banner");
+
+    const name = document.getElementById("name-" + side).value || (side === "a" ? "選手 A" : "選手 B");
+    const payout = document.getElementById("payout-" + side).textContent;
+
+    cardA.classList.remove("winner", "loser");
+    cardB.classList.remove("winner", "loser");
+
+    if (side === "a") {
+      cardA.classList.add("winner");
+      cardB.classList.add("loser");
+    } else {
+      cardB.classList.add("winner");
+      cardA.classList.add("loser");
+    }
+
+    banner.innerHTML = `🎉 勝者：【${name}】！ 予想的中の生徒は <strong>${payout} pt</strong> 獲得！（外れた人は 0 pt）`;
+    banner.style.display = "block";
+  }
+
+  function resetMatch() {
+    document.getElementById("card-a").classList.remove("winner", "loser");
+    document.getElementById("card-b").classList.remove("winner", "loser");
+    document.getElementById("result-banner").style.display = "none";
+  }
+
+  // 初期計算
+  calculate();
+</script>
+</body>
+</html>
